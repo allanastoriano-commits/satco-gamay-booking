@@ -195,9 +195,15 @@ input[type="text"], input[type="search"], textarea {
       </div>
     </div>
 
-    <div class="info" style="margin-top:10px">
-      <strong>Driver:</strong> ROD CLACITO COJEDA &nbsp;|&nbsp; <strong>CP:</strong> 09976854404
-    </div>
+    <section class="info" style="margin-top:10px" aria-labelledby="satcoDriverHeading">
+      <h3 id="satcoDriverHeading">Driver settings • LAU 5140</h3>
+      <div class="grid">
+        <div><label for="adminDriverName">Driver name</label><input id="adminDriverName" maxlength="100" autocomplete="off"></div>
+        <div><label for="adminDriverContact">Public driver contact number</label><input id="adminDriverContact" type="tel" maxlength="24" autocomplete="off"></div>
+      </div>
+      <div class="actions"><button id="saveDriverSettings" class="action primary" type="button" onclick="adminSaveDriverSettings()">SAVE DRIVER DETAILS</button></div>
+      <div id="driverSettingsMessage" role="status"></div>
+    </section>
 
     <div id="adminMessage" class="message"></div>
     <div class="actions" style="margin-top:12px">
@@ -222,6 +228,7 @@ input[type="text"], input[type="search"], textarea {
     <div class="info"><strong>Automatic weekly cooperative cycle:</strong> 3rd Trip → 2nd Trip → 1st Trip → 4th Trip, then repeat. The week beginning September 21, 2026 is the 3rd Trip. <strong>Departure time is completely independent from the trip number and is always set manually by Admin. Selecting 1st, 2nd, 3rd, or 4th Trip must never insert or change the time.</strong> For an unscheduled/free run, choose <strong>FREE / ADDITIONAL TRIP</strong> and set its time manually.</div>
     <h3 style="margin:18px 0 8px">Scheduled Trips</h3>
     <div id="adminTripList" style="overflow-x:auto">Loading...</div>
+    <section id="satcoPassengerRoster" class="info hidden" aria-label="Passenger list" aria-live="polite"></section>
 <hr style="border:0;border-top:1px solid #cbd5e1;margin:22px 0">
     <h2 style="margin-bottom:6px">💬 Passenger Conversations</h2>
     <div class="info"><strong>Two-way chat:</strong> Open a passenger inquiry below and reply directly. Passengers can return using their Inquiry Number and contact number.</div>
@@ -291,7 +298,7 @@ input[type="text"], input[type="search"], textarea {
           </select>
         </div>
       </div>
-      <div class="info">Assigned driver: <strong id="driverName">ROD CLACITO COJEDA</strong> &nbsp;|&nbsp; CP: <strong id="driverPhone">09976854404</strong></div>
+      <div class="info">Assigned driver: <strong id="driverName">Not available</strong> &nbsp;|&nbsp; CP: <strong id="driverPhone">Not available</strong></div>
     </div>
 
     <div class="card">
@@ -300,7 +307,7 @@ input[type="text"], input[type="search"], textarea {
         <strong>Next:</strong> Choose any <strong>green Available</strong> seat below. Booked seats are locked automatically.
       </div>
       <div class="seat-map">
-        <div class="driver">DRIVER <small id="driverSeat">ROD CLACITO COJEDA • 09976854404</small></div>
+        <div class="driver">DRIVER <small id="driverSeat">Not available</small></div>
         <div class="seats" id="seats"></div>
       </div>
       <div id="seatSummary" class="seat-summary"></div>
@@ -489,9 +496,16 @@ let uploadedReceiptPath = null;
 </script>
 
 <script>
-const DRIVERS = {
-  "LAU 5140": ["ROD CLACITO COJEDA","09976854404"]
-};
+let currentDriverSettings=null;
+let currentDriverRequest=0;
+async function loadCurrentDriverSettings() {
+  const request=++currentDriverRequest;
+  const {data,error}=await satcoSupabase.from("satco_driver_settings")
+    .select("driver_name,driver_contact").eq("van_no",SATCO_PLATE_NUMBER).maybeSingle();
+  if(error || !data) throw new Error("Driver details could not be loaded.");
+  if(request===currentDriverRequest){currentDriverSettings=data;updateDriver();}
+  return data;
+}
 const SATCO_PLATE_NUMBER = "LAU 5140";
 
 function satcoPassengerCount(){
@@ -535,8 +549,7 @@ function switchTab(tab) {
   document.getElementById("specialTab").classList.toggle("active", tab === "special");
 }
 function updateDriver() {
-  const vanValue=document.getElementById("van")?.value || "LAU 5140";
-  const d = DRIVERS[vanValue] || DRIVERS["LAU 5140"] || ["ROD CLACITO COJEDA","09976854404"];
+  const d = [currentDriverSettings?.driver_name || "Not available", currentDriverSettings?.driver_contact || "Not available"];
   document.getElementById("driverName").textContent = d[0];
   document.getElementById("driverPhone").textContent = d[1];
   document.getElementById("driverSeat").textContent = d[0] + " • " + d[1];
@@ -738,8 +751,6 @@ async function selectTripById(tripId) {
 
     data.database_van_no=data.van_no;
     data.van_no=SATCO_PLATE_NUMBER;
-    data.driver_name=DRIVERS[SATCO_PLATE_NUMBER][0];
-    data.driver_contact=DRIVERS[SATCO_PLATE_NUMBER][1];
     currentTrip = data;
     currentTripId = data.id;
     selectedSeat = null;
@@ -765,7 +776,7 @@ async function selectTripById(tripId) {
     renderSeats();
     renderBookingList();
     document.getElementById("tripStatus").textContent =
-      `${data.route} • ${data.van_no} • ${data.driver_name}`;
+      `${data.route} • ${data.van_no}`;
   } catch(e) {
     console.error(e);
     showMsg("regularMessage", e.message || "Unable to load the selected trip.", "error");
@@ -1173,6 +1184,12 @@ async function submitSpecial(){
 function clearSpecial() { ["sName","sContact","sDate","sTime","sPickup","sDestination","sPassengers","sReturnDate","sReturnTime","sNotes"].forEach(id=>document.getElementById(id).value=""); document.getElementById("sVan").value=""; document.getElementById("sReturn").value="No"; document.getElementById("sPayment").value=""; specialReceipt=null; document.getElementById("sGcashFile").value=""; document.getElementById("sGcashPreview").style.display="none"; document.getElementById("specialGCash").classList.add("hidden"); document.getElementById("specialMessage").className="message"; toggleReturn(); }
 document.getElementById("tripChooser").addEventListener("change", async e => { await selectTripById(e.target.value); });
 loadTripChooser();
+loadCurrentDriverSettings().catch(()=>{});
+function refreshCurrentDriver(){
+  if(!document.hidden && !document.getElementById("saveDriverSettings")?.disabled) loadCurrentDriverSettings().catch(()=>{});
+}
+setInterval(refreshCurrentDriver,20000);
+document.addEventListener("visibilitychange",refreshCurrentDriver);
 
 document.getElementById("route").addEventListener("change", async () => {
   const trips = window.satcoScheduledTrips || [];
@@ -1728,7 +1745,7 @@ async function adminLogin(){
     document.getElementById("adminLogoutBtn")?.classList.remove("hidden");
     document.getElementById("adminPanel")?.classList.remove("hidden");
     const details=document.getElementById("adminLoginDetails"); if(details) details.open=false;
-    await adminLoadTrips();
+    await Promise.all([adminLoadTrips(), adminFillDriverSettings()]);
     adminMsg("Admin mode is ON. You can now manage trip dates and times.");
     document.getElementById("adminPanel")?.scrollIntoView({behavior:"smooth"});
   }catch(e){
@@ -1892,6 +1909,7 @@ async function adminSetBookingOpen(isOpen){
   }
 }
 async function adminLogout(){
+  adminClearPrivateFields();
   await satcoSupabase.auth.signOut();
   document.getElementById("adminPanel")?.classList.add("hidden");
   document.getElementById("adminLogoutBtn")?.classList.add("hidden");
@@ -1907,12 +1925,105 @@ async function adminLoadTrips(){
     .eq("status","scheduled")
     .order("trip_date",{ascending:true}).order("departure_time",{ascending:true});
   if(error){ box.textContent=error.message; return; }
-  box.innerHTML=(data||[]).map(t=>`
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0">
-      <strong>${t.trip_date}</strong> ${String(t.departure_time||"").slice(0,5)}
-      — ${t.route} — ${SATCO_PLATE_NUMBER} — ${isGamayOrigin(t.route) && Number(t.trip_number)>=1 && Number(t.trip_number)<=4 ? tripLabel(t.trip_number)+" • "+formatDepartureTime(t.departure_time) : "Additional / Time Only • "+formatDepartureTime(t.departure_time)} — ${t.booking_open ? "🟢 OPEN" : "🔴 CLOSED"}
-      <button class="action secondary" style="padding:5px 9px" onclick='adminSelectTrip(${JSON.stringify(t)})'>EDIT</button>
-    </div>`).join("") || "No trips found.";
+  box.replaceChildren();
+  for (const trip of data||[]) {
+    const row=document.createElement("div");
+    row.style.cssText="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #ddd;padding:8px 0";
+    const label=document.createElement("span");
+    const time=formatDepartureTime(trip.departure_time);
+    const number=isGamayOrigin(trip.route) && Number(trip.trip_number)>=1 && Number(trip.trip_number)<=4 ? tripLabel(trip.trip_number) : "Additional / Time Only";
+    label.textContent=[trip.trip_date, trip.route, SATCO_PLATE_NUMBER, number, time, trip.booking_open?"OPEN":"CLOSED"].join(" • ");
+    row.append(label);
+    for (const [caption,click] of [["EDIT",()=>adminSelectTrip(trip)],["VIEW PASSENGER LIST",()=>adminShowPassengerRoster(trip)]]) {
+      const button=document.createElement("button");
+      button.type="button"; button.className="action secondary"; button.textContent=caption;
+      button.addEventListener("click",click); row.append(button);
+    }
+    box.append(row);
+  }
+  if(!box.childElementCount) box.textContent="No trips found.";
+}
+/* SATCO driver settings and roster use the existing server-side admin checks. */
+let rosterRequest=0;
+let driverSettingsRequest=0;
+function adminClearPrivateFields() {
+  rosterRequest++; driverSettingsRequest++;
+  const box=document.getElementById("satcoPassengerRoster");
+  box.replaceChildren(); box.classList.add("hidden");
+  for (const id of ["adminDriverName","adminDriverContact","driverSettingsMessage"]) {
+    const el=document.getElementById(id);
+    if ("value" in el) el.value=""; else el.textContent="";
+  }
+}
+satcoSupabase.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT") adminClearPrivateFields();});
+async function requireSatcoAdministrator() {
+  const {data,error}=await satcoSupabase.rpc("is_satco_admin");
+  if(error || data!==true) throw new Error("SATCO administrator access is required.");
+}
+async function adminFillDriverSettings(){
+  const request=++driverSettingsRequest;
+  const message=document.getElementById("driverSettingsMessage");
+  try {
+    const data=await loadCurrentDriverSettings();
+    if(request!==driverSettingsRequest) return;
+    document.getElementById("adminDriverName").value=data.driver_name||"";
+    document.getElementById("adminDriverContact").value=data.driver_contact||"";
+    message.textContent="Current driver details loaded.";
+  } catch(e) { if(request===driverSettingsRequest) message.textContent=e.message; }
+}
+async function adminSaveDriverSettings(){
+  const message=document.getElementById("driverSettingsMessage");
+  const button=document.getElementById("saveDriverSettings");
+  if(button.disabled) return;
+  const name=document.getElementById("adminDriverName").value.trim();
+  const contact=document.getElementById("adminDriverContact").value.trim();
+  if(!name || name.length>100 || contact.length>24 || !/^\+?[0-9][0-9 ()-]{5,23}$/.test(contact) || contact.replace(/[^0-9]/g,"").length<7) {
+    message.textContent="Enter a driver name and a valid contact number."; return;
+  }
+  const request=++driverSettingsRequest;
+  button.disabled=true; message.textContent="Saving driver details…";
+  try {
+    await requireSatcoAdministrator();
+    if(request!==driverSettingsRequest) return;
+    const {error}=await satcoSupabase.rpc("save_satco_driver",{p_driver_name:name,p_driver_contact:contact});
+    if(error) throw new Error("Driver details could not be saved.");
+    const saved=await loadCurrentDriverSettings();
+    if(request!==driverSettingsRequest) return;
+    if(saved.driver_name!==name || saved.driver_contact!==contact) throw new Error("Saved details could not be verified. Reload before retrying.");
+    message.textContent="Driver details saved and verified.";
+  } catch(e) { if(request===driverSettingsRequest) message.textContent=e.message; }
+  finally { button.disabled=false; }
+}
+async function adminShowPassengerRoster(trip){
+  const box=document.getElementById("satcoPassengerRoster");
+  const request=++rosterRequest;
+  box.replaceChildren();
+  const heading=document.createElement("h3");
+  heading.textContent=`Passenger list • ${trip.trip_date} • ${formatDepartureTime(trip.departure_time)} • ${trip.route}`;
+  const status=document.createElement("p"); status.textContent="Loading passenger list…";
+  const close=document.createElement("button");
+  close.type="button"; close.className="action secondary"; close.textContent="CLOSE LIST";
+  close.onclick=()=>{rosterRequest++;box.replaceChildren();box.classList.add("hidden");};
+  box.append(heading,close,status); box.classList.remove("hidden");
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+  try {
+    await requireSatcoAdministrator();
+    if(request!==rosterRequest) return;
+    const {data,error}=await satcoSupabase.rpc("get_satco_trip_manifest",{p_trip_id:trip.id});
+    if(request!==rosterRequest) return;
+    if(error) throw new Error("Passenger list could not be loaded.");
+    const rows=(data||[]).filter(r=>String(r.status??"").toLowerCase()==="booked");
+    if(rows.some(r=>typeof r.passenger_name!=="string" || !r.passenger_name.trim())) throw new Error("Passenger names were not returned for this session.");
+    status.textContent=rows.length ? `${rows.length} booked seat${rows.length===1?"":"s"}` : "No active bookings for this trip.";
+    if(!rows.length) return;
+    const list=document.createElement("ul");
+    for(const r of rows) {
+      const li=document.createElement("li");
+      li.textContent=`Seat ${r.seat_number}: ${r.passenger_name}`;
+      list.append(li);
+    }
+    box.append(list);
+  } catch(e) { if(request===rosterRequest) status.textContent=e.message; }
 }
 function adminSelectTrip(t){
   adminEditingTripId=t.id;
@@ -1943,9 +2054,15 @@ async function adminSaveTrip(){
   if(duplicates?.length) return adminMsg("This exact trip is already saved. Select it from Scheduled Trips and use UPDATE instead.","error");
   const saveBtn=document.getElementById("adminSaveTripBtn");
   if(saveBtn){saveBtn.disabled=true;saveBtn.textContent="SAVING...";}
+  let driver;
+  try { driver=await loadCurrentDriverSettings(); }
+  catch(e) {
+    if(saveBtn){saveBtn.disabled=false;saveBtn.textContent="SAVE NEW TRIP";}
+    return adminMsg(e.message,"error");
+  }
   const {data:newTrip,error}=await satcoSupabase.from("satco_trips").insert({
     trip_date:date, departure_time:time, route, van_no:van,
-    driver_name:(DRIVERS[van]?.[0] || ""), driver_contact:(DRIVERS[van]?.[1] || ""), status:"scheduled", trip_number:tripNumber, booking_open:true
+    driver_name:driver.driver_name || "", driver_contact:driver.driver_contact || "", status:"scheduled", trip_number:tripNumber, booking_open:true
   }).select("id").single();
   if(saveBtn){saveBtn.disabled=false;saveBtn.textContent="SAVE NEW TRIP";}
   if(error) return adminMsg(error.message,"error");
@@ -1967,7 +2084,6 @@ async function adminUpdateTrip(){
 
   const {data,error}=await satcoSupabase.from("satco_trips").update({
     trip_date:date, departure_time:time, route:route, van_no:van,
-    driver_name:(DRIVERS[van]?.[0]||""), driver_contact:(DRIVERS[van]?.[1]||""),
     trip_number:tripNumber
   }).eq("id",adminEditingTripId).select().single();
 

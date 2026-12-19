@@ -1,4 +1,4 @@
-const CACHE = 'satco-gamay-pwa-v1';
+const CACHE = 'satco-gamay-pwa-v2-admin-driver-roster';
 const SHELL = ['./', './index.html', './manifest.json', './icons/satco-192.png', './icons/satco-512.png'];
 
 self.addEventListener('install', event => {
