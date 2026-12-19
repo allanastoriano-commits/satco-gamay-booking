@@ -172,6 +172,7 @@ input[type="text"], input[type="search"], textarea {
 
   <section id="adminPanel" class="card hidden" style="border:2px solid #0f766e;margin-bottom:14px">
     <h2>🔐 Admin — Trip Schedule</h2>
+    <div class="actions" style="margin-bottom:12px"><button id="specialAdminShortcut" type="button" class="action secondary" onclick="openSpecialReservations()">SPECIAL TRIP RESERVATIONS</button></div>
     <div class="info"><strong>Simple schedule control:</strong> Create, edit, open, or close trips here. Passengers will see only trips you mark OPEN.<br>
       <strong>Multiple trips allowed:</strong> The same van may have 2, 3, or more departures on the same date. Save each actual departure as a separate trip with its own Admin-set departure time and 15-seat booking list.</div>
 
@@ -229,6 +230,17 @@ input[type="text"], input[type="search"], textarea {
     <h3 style="margin:18px 0 8px">Scheduled Trips</h3>
     <div id="adminTripList" style="overflow-x:auto">Loading...</div>
     <section id="satcoPassengerRoster" class="info hidden" aria-label="Passenger list" aria-live="polite"></section>
+    <hr style="border:0;border-top:1px solid #cbd5e1;margin:22px 0">
+    <section id="specialAdminPanel" aria-labelledby="specialAdminHeading">
+      <h2 id="specialAdminHeading">Special Trip Reservations</h2>
+      <div class="info">Private van hire requests are separate from regular seat bookings. Before confirming, check the van's availability, agree the fare, and contact the customer. Confirmation does not automatically block regular schedules.</div>
+      <div class="grid" style="margin-top:12px">
+        <div><label for="specialReservationFilter">Reservation status</label><select id="specialReservationFilter" onchange="adminLoadSpecialReservations()"><option>Pending</option><option>Confirmed</option><option>Declined</option><option>Completed</option><option>Cancelled</option><option>All</option></select></div>
+        <div style="align-self:end"><button type="button" class="action secondary" onclick="adminLoadSpecialReservations()">REFRESH RESERVATIONS</button></div>
+      </div>
+      <div id="specialAdminMessage" class="message" role="status" aria-live="polite"></div>
+      <div id="specialReservationList" aria-live="polite">Sign in to view requests.</div>
+    </section>
 <hr style="border:0;border-top:1px solid #cbd5e1;margin:22px 0">
     <h2 style="margin-bottom:6px">💬 Passenger Conversations</h2>
     <div class="info"><strong>Two-way chat:</strong> Open a passenger inquiry below and reply directly. Passengers can return using their Inquiry Number and contact number.</div>
@@ -391,14 +403,14 @@ input[type="text"], input[type="search"], textarea {
   <section id="special" class="hidden">
     <div class="card">
       <h2>Special Trip / Private Van Hire</h2>
-      <div class="info">Submit a request for exclusive/private use of a SATCO van. Your request is subject to confirmation.</div>
+      <div class="info">Request exclusive/private use of a SATCO van. You will receive a special trip reservation reference. SATCO Admin will contact you to confirm availability and agree the fare. Do not pay before confirmation.</div>
       <div class="grid" style="margin-top:12px">
-        <div><label>Customer Name <span class="required">*</span></label><input id="sName"></div>
-        <div><label>Contact Number <span class="required">*</span></label><input id="sContact" type="tel"></div>
+        <div><label>Customer Name <span class="required">*</span></label><input id="sName" maxlength="120"></div>
+        <div><label>Contact Number <span class="required">*</span></label><input id="sContact" type="tel" maxlength="24"></div>
         <div><label>Date <span class="required">*</span></label><input id="sDate" type="date"></div>
         <div><label>Departure Time <span class="required">*</span></label><input id="sTime" type="time"></div>
-        <div><label>Pick-Up <span class="required">*</span></label><input id="sPickup" list="locations"></div>
-        <div><label>Destination <span class="required">*</span></label><input id="sDestination" list="locations"></div>
+        <div><label>Pick-Up <span class="required">*</span></label><input id="sPickup" list="locations" maxlength="200"></div>
+        <div><label>Destination <span class="required">*</span></label><input id="sDestination" list="locations" maxlength="200"></div>
         <div><label>Number of Passengers <span class="required">*</span></label><input id="sPassengers" type="number" min="1" max="14" placeholder="Maximum 14"></div>
         <div><label>Preferred Van <span class="required">*</span></label>
           <select id="sVan"><option value="">Select van</option><option>LAU 5140</option></select>
@@ -406,20 +418,13 @@ input[type="text"], input[type="search"], textarea {
         <div><label>Return Trip?</label><select id="sReturn" onchange="toggleReturn()"><option>No</option><option>Yes</option></select></div>
         <div id="returnDateBox" class="hidden"><label>Return Date</label><input id="sReturnDate" type="date"></div>
         <div id="returnTimeBox" class="hidden"><label>Return Time</label><input id="sReturnTime" type="time"></div>
-        <div><label>Payment Method</label><select id="sPayment" onchange="toggleGCash('special')"><option value="">Select</option><option>Payment Upon Boarding</option><option>GCASH</option></select></div>
-      </div>
-      <div id="specialGCash" class="hidden" style="margin-top:12px">
-        <div class="info"><strong>GCash:</strong> 09277374041 — Allan J. Astoriano</div>
-        <label style="margin-top:10px">GCash Payment Screenshot</label>
-        <div class="upload"><input id="sGcashFile" type="file" accept="image/*" onchange="previewGCash(this,'special')">
-        <div id="sGcashStatus">Choose the screenshot from your phone.</div>
-        <img id="sGcashPreview" class="preview" alt="GCash preview"></div>
+        <div><label>Preferred Payment Method</label><select id="sPayment"><option value="">Select</option><option>Payment Upon Boarding</option><option>GCASH</option></select></div>
       </div>
       <label style="margin-top:12px">Special Requests / Notes</label>
-      <textarea id="sNotes" placeholder="Luggage, stopovers, other requests..."></textarea>
-      <div id="specialMessage" class="message"></div>
+      <textarea id="sNotes" maxlength="1000" placeholder="Luggage, stopovers, other requests..."></textarea>
+      <div id="specialMessage" class="message" role="status" aria-live="polite" style="overflow-wrap:anywhere"></div>
       <div class="actions">
-        <button class="action primary" onclick="submitSpecial()">SUBMIT SPECIAL TRIP REQUEST</button>
+        <button id="submitSpecialBtn" class="action primary" type="button" onclick="submitSpecial()">SUBMIT SPECIAL TRIP REQUEST</button>
         <button class="action secondary" onclick="clearSpecial()">CLEAR</button>
       </div>
     </div>
@@ -540,7 +545,6 @@ function satcoUpdateSelectedSeatText(){
 let selectedSeat = null;
 let selectedSeats = [];
 let regularReceipt = null;
-let specialReceipt = null;
 
 function switchTab(tab) {
   document.getElementById("regular").classList.toggle("hidden", tab !== "regular");
@@ -931,17 +935,16 @@ function previewGCash(input,type) {
     input.value="";
     return showMsg(type==="regular"?"regularMessage":"specialMessage","The screenshot must be 5 MB or smaller.","error");
   }
-  if(type==="regular") regularReceipt=file; else specialReceipt=file;
+  regularReceipt=file;
   const reader=new FileReader();
   reader.onload=e=>{
     if(type==="regular"){ document.getElementById("gcashPreview").src=e.target.result; document.getElementById("gcashPreview").style.display="block"; document.getElementById("gcashStatus").textContent="Screenshot selected."; }
-    else { document.getElementById("sGcashPreview").src=e.target.result; document.getElementById("sGcashPreview").style.display="block"; document.getElementById("sGcashStatus").textContent="Screenshot selected."; }
   };
   reader.readAsDataURL(file);
 }
 function toggleGCash(type) {
-  const v=document.getElementById(type==="regular"?"payment":"sPayment").value;
-  document.getElementById(type==="regular"?"regularGCash":"specialGCash").classList.toggle("hidden",v!=="GCASH");
+  const v=document.getElementById("payment").value;
+  document.getElementById("regularGCash").classList.toggle("hidden",v!=="GCASH");
 }
 
 
@@ -1138,50 +1141,70 @@ function toggleReturn(){
   document.getElementById("returnDateBox")?.classList.toggle("hidden",!returning);
   document.getElementById("returnTimeBox")?.classList.toggle("hidden",!returning);
 }
+let specialSubmitting=false;
+let specialRetry=null;
+function specialField(id){return document.getElementById(id).value.trim();}
+function makeSpecialCode(){
+  return "ST-"+Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+}
 async function submitSpecial(){
-  const name=document.getElementById("sName").value.trim().toUpperCase();
-  const contact=document.getElementById("sContact").value.trim();
-  const date=document.getElementById("sDate").value;
-  const time=document.getElementById("sTime").value;
-  const pickup=document.getElementById("sPickup").value.trim();
-  const destination=document.getElementById("sDestination").value.trim();
-  const passengers=Number(document.getElementById("sPassengers").value||0);
-  const van=document.getElementById("sVan").value;
-  const returning=document.getElementById("sReturn").value;
-  const returnDate=document.getElementById("sReturnDate").value;
-  const returnTime=document.getElementById("sReturnTime").value;
-  const payment=document.getElementById("sPayment").value;
-  const notes=document.getElementById("sNotes").value.trim();
-  if(!name||!contact||!date||!time||!pickup||!destination||!passengers||!van){
+  if(specialSubmitting) return;
+  const button=document.getElementById("submitSpecialBtn");
+  const returning=specialField("sReturn")==="Yes";
+  const request={
+    customer_name:specialField("sName"),
+    contact_no:specialField("sContact"),
+    trip_date:specialField("sDate"),
+    departure_time:specialField("sTime"),
+    pickup_point:specialField("sPickup"),
+    destination:specialField("sDestination"),
+    passenger_count:Number(specialField("sPassengers")),
+    van_no:specialField("sVan"),
+    return_date:returning?specialField("sReturnDate"):null,
+    return_time:returning?specialField("sReturnTime"):null,
+    payment_preference:specialField("sPayment"),
+    notes:specialField("sNotes")
+  };
+  if(!request.customer_name||!request.contact_no||!request.trip_date||!request.departure_time||!request.pickup_point||!request.destination||!request.passenger_count||!request.van_no){
     return showMsg("specialMessage","Please complete all required Special Trip fields.","error");
   }
-  if(passengers<1||passengers>14) return showMsg("specialMessage","Passenger count must be from 1 to 14.","error");
-  if(returning==="Yes"&&(!returnDate||!returnTime)) return showMsg("specialMessage","Please enter the return date and time.","error");
-  if(payment==="GCASH"&&!specialReceipt) return showMsg("specialMessage","Please upload your GCash payment screenshot.","error");
-  const message=[
-    "SPECIAL TRIP REQUEST",
-    `Date/Time: ${date} ${time}`,
-    `Route: ${pickup} to ${destination}`,
-    `Passengers: ${passengers}`,
-    `Preferred Van: ${van}`,
-    `Return Trip: ${returning}${returning==="Yes"?` — ${returnDate} ${returnTime}`:""}`,
-    `Payment: ${payment||"Not yet selected"}`,
-    `Notes: ${notes||"None"}`
-  ].join("\n");
+  if(request.customer_name.length>120||request.pickup_point.length>200||request.destination.length>200||request.notes.length>1000) return showMsg("specialMessage","Please shorten the name, route or notes.","error");
+  if(request.contact_no.length>24||!/^\+?[0-9][0-9 ()-]+$/.test(request.contact_no)||request.contact_no.replace(/\D/g,"").length<7) return showMsg("specialMessage","Enter a valid contact number.","error");
+  if(!Number.isInteger(request.passenger_count)||request.passenger_count<1||request.passenger_count>14) return showMsg("specialMessage","Passenger count must be from 1 to 14.","error");
+  if(returning && (!request.return_date||!request.return_time)) return showMsg("specialMessage","Please enter the return date and time.","error");
+  if(returning && request.return_date+"T"+request.return_time<=request.trip_date+"T"+request.departure_time) return showMsg("specialMessage","Return date and time must be later than departure.","error");
+  if(Date.parse(request.trip_date+"T"+request.departure_time+":00+08:00")<Date.now()-300000) return showMsg("specialMessage","Please choose a departure date and time that is not in the past.","error");
+  const key=JSON.stringify(request);
+  if(!specialRetry||specialRetry.key!==key) specialRetry={key,code:makeSpecialCode()};
+  const code=specialRetry.code;
+  specialSubmitting=true;button.disabled=true;button.textContent="SENDING…";
+  showMsg("specialMessage","Saving your charter reservation request…","success");
   try{
-    const {data,error}=await satcoSupabase.rpc("create_satco_chat",{
-      p_passenger_name:name,p_contact_no:contact,p_booking_code:null,p_message:message
-    });
-    if(error) throw error;
-    const result=Array.isArray(data)?(data[0]||{}):(data||{});
-    const inquiry=result.inquiry_code||result.code||"";
-    showMsg("specialMessage","Special Trip request sent successfully"+(inquiry?". Inquiry Number: "+inquiry:".")+" SATCO Admin will confirm the request.","success");
+    // Do not request RETURNING/SELECT: public customers can insert only, never read other reservations.
+    const {error}=await satcoSupabase.from("satco_special_requests").insert({request_code:code,...request});
+    if(error){
+      if(error.code==="23505"){
+        showMsg("specialMessage","This request reference already exists: "+code+". Please contact SATCO Admin to verify before sending another request.","error");
+        return;
+      }
+      throw error;
+    }
+    clearSpecial(false);
+    showMsg("specialMessage","SPECIAL TRIP REQUEST RECEIVED. Reservation reference: "+code+". Status: Pending. SATCO Admin will contact you at your supplied number after checking the van availability and fare. Keep this reference. Do not pay until your request is confirmed.","success");
+    document.getElementById("specialMessage").scrollIntoView({behavior:"smooth",block:"nearest"});
   }catch(e){
-    console.error(e);
-    showMsg("specialMessage",e.message||"Unable to send the Special Trip request. Please try again.","error");
+    console.error("Special trip request failed:",e);
+    showMsg("specialMessage","Unable to verify your request. Please retry using the same details. If necessary, contact SATCO Admin with reference "+code+".","error");
+  }finally{
+    specialSubmitting=false;button.disabled=false;button.textContent="SUBMIT SPECIAL TRIP REQUEST";
   }
 }
-function clearSpecial() { ["sName","sContact","sDate","sTime","sPickup","sDestination","sPassengers","sReturnDate","sReturnTime","sNotes"].forEach(id=>document.getElementById(id).value=""); document.getElementById("sVan").value=""; document.getElementById("sReturn").value="No"; document.getElementById("sPayment").value=""; specialReceipt=null; document.getElementById("sGcashFile").value=""; document.getElementById("sGcashPreview").style.display="none"; document.getElementById("specialGCash").classList.add("hidden"); document.getElementById("specialMessage").className="message"; toggleReturn(); }
+function clearSpecial(clearMessage=true){
+  if(specialSubmitting&&clearMessage) return;
+  ["sName","sContact","sDate","sTime","sPickup","sDestination","sPassengers","sReturnDate","sReturnTime","sNotes","sVan","sPayment"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("sReturn").value="No";toggleReturn();specialRetry=null;
+  if(clearMessage) showMsg("specialMessage","","");
+}
 document.getElementById("tripChooser").addEventListener("change", async e => { await selectTripById(e.target.value); });
 loadTripChooser();
 loadCurrentDriverSettings().catch(()=>{});
@@ -1745,7 +1768,7 @@ async function adminLogin(){
     document.getElementById("adminLogoutBtn")?.classList.remove("hidden");
     document.getElementById("adminPanel")?.classList.remove("hidden");
     const details=document.getElementById("adminLoginDetails"); if(details) details.open=false;
-    await Promise.all([adminLoadTrips(), adminFillDriverSettings()]);
+    await Promise.all([adminLoadTrips(), adminFillDriverSettings(), adminLoadSpecialReservations()]);
     adminMsg("Admin mode is ON. You can now manage trip dates and times.");
     document.getElementById("adminPanel")?.scrollIntoView({behavior:"smooth"});
   }catch(e){
@@ -1944,10 +1967,88 @@ async function adminLoadTrips(){
   if(!box.childElementCount) box.textContent="No trips found.";
 }
 /* SATCO driver settings and roster use the existing server-side admin checks. */
+let specialListRequest=0;
+let specialUpdateInProgress=false;
+function clearSpecialAdminQueue(){
+  specialListRequest++;
+  const list=document.getElementById("specialReservationList");
+  if(list){list.replaceChildren();list.textContent="Sign in to view requests.";}
+  const message=document.getElementById("specialAdminMessage");if(message)message.textContent="";
+  const nav=document.getElementById("specialAdminShortcut");if(nav)nav.textContent="SPECIAL TRIP RESERVATIONS";
+}
+function openSpecialReservations(){
+  document.getElementById("specialAdminPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  adminLoadSpecialReservations();
+}
+async function adminLoadSpecialReservations(){
+  const list=document.getElementById("specialReservationList");
+  const message=document.getElementById("specialAdminMessage");
+  const filter=document.getElementById("specialReservationFilter").value;
+  const request=++specialListRequest;
+  list.replaceChildren();list.textContent="Loading special trip reservations…";
+  try{
+    await requireSatcoAdministrator();
+    if(request!==specialListRequest)return;
+    let query=satcoSupabase.from("satco_special_requests").select("request_code,customer_name,contact_no,trip_date,departure_time,pickup_point,destination,passenger_count,van_no,return_date,return_time,payment_preference,notes,status,created_at").order("created_at",{ascending:false}).limit(100);
+    if(filter!=="All")query=query.eq("status",filter);
+    const {data,error}=await query;
+    if(request!==specialListRequest)return;
+    if(error)throw error;
+    list.replaceChildren();
+    if(filter==="Pending"){
+      document.getElementById("specialAdminShortcut").textContent="SPECIAL TRIP RESERVATIONS"+((data||[]).length?" ("+(data||[]).length+" PENDING)":"");
+    }
+    if(!(data||[]).length){list.textContent="No "+(filter==="All"?"":filter.toLowerCase()+" ")+"special trip reservations.";return;}
+    const summary=document.createElement("p");summary.textContent=(data.length===100?"Showing the latest 100":data.length)+" reservation"+(data.length===1?"":"s");
+    list.append(summary);
+    for(const row of data){
+      const card=document.createElement("article");card.className="info";card.style.cssText="margin:10px 0;overflow-wrap:anywhere";
+      const title=document.createElement("h3");title.textContent=row.status+" • "+row.request_code;title.style.margin="0 0 8px";card.append(title);
+      const values=[
+        ["Customer",row.customer_name],["Contact",row.contact_no],
+        ["Departure",row.trip_date+" • "+formatDepartureTime(row.departure_time)],
+        ["Route",row.pickup_point+" → "+row.destination],["Passengers",String(row.passenger_count)],
+        ["Van",row.van_no],["Return",row.return_date?row.return_date+" • "+formatDepartureTime(row.return_time):"One way"],
+        ["Payment preference",row.payment_preference||"To be agreed"],["Notes",row.notes||"None"]
+      ];
+      for(const [label,value] of values){
+        const line=document.createElement("div"),strong=document.createElement("strong");strong.textContent=label+": ";line.append(strong,document.createTextNode(value));card.append(line);
+      }
+      const actions=document.createElement("div");actions.className="actions";actions.style.marginTop="10px";
+      const choices=row.status==="Pending"?[["CONFIRM","Confirmed","primary"],["DECLINE","Declined","danger"]]:row.status==="Confirmed"?[["MARK COMPLETED","Completed","primary"],["CANCEL","Cancelled","danger"]]:[];
+      for(const [label,status,style] of choices){
+        const btn=document.createElement("button");btn.type="button";btn.className="action "+style;btn.textContent=label;
+        btn.onclick=()=>adminSetSpecialStatus(row,status,btn);actions.append(btn);
+      }
+      if(choices.length)card.append(actions);list.append(card);
+    }
+  }catch(e){if(request===specialListRequest)list.textContent=e.message||"Unable to load special trip reservations.";}
+}
+async function adminSetSpecialStatus(row,status,button){
+  if(specialUpdateInProgress) return;
+  const message=document.getElementById("specialAdminMessage");
+  if(status==="Confirmed"&&!confirm("Confirm this charter only after checking the van's availability against existing regular and special trips, agreeing the fare, and contacting the customer. This does not automatically close any regular-trip schedule. Confirm now?"))return;
+  if((status==="Declined"||status==="Cancelled")&&!confirm(status+" this Special Trip request? Contact the customer directly to inform them."))return;
+  specialUpdateInProgress=true;button.disabled=true;message.textContent="Saving reservation status…";
+  const sessionRequest=specialListRequest;
+  try{
+    await requireSatcoAdministrator();
+    if(sessionRequest!==specialListRequest)return;
+    const {data,error}=await satcoSupabase.from("satco_special_requests").update({status}).eq("request_code",row.request_code).eq("status",row.status).select("request_code,status").maybeSingle();
+    if(sessionRequest!==specialListRequest)return;
+    if(error)throw error;
+    if(!data||data.status!==status)throw new Error("The reservation may already have changed. Refresh and try again.");
+    message.textContent="Reservation "+data.request_code+" is now "+data.status+". Contact the customer to inform them.";
+    await adminLoadSpecialReservations();
+  }catch(e){if(sessionRequest===specialListRequest)message.textContent=e.message||"Unable to change reservation status.";}
+  finally{specialUpdateInProgress=false;button.disabled=false;}
+}
+
 let rosterRequest=0;
 let driverSettingsRequest=0;
 function adminClearPrivateFields() {
   rosterRequest++; driverSettingsRequest++;
+  clearSpecialAdminQueue();
   const box=document.getElementById("satcoPassengerRoster");
   box.replaceChildren(); box.classList.add("hidden");
   for (const id of ["adminDriverName","adminDriverContact","driverSettingsMessage"]) {
