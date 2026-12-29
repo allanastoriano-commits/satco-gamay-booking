@@ -10,7 +10,7 @@ const say=s=>{$("status").textContent=s};
 function clearPhotos(){photoUrls.forEach(u=>URL.revokeObjectURL(u));photoUrls=[]}
 async function managementRpc(action,payload={},id=tripId){const {data,error}=await client.rpc("satco_monitoring_live_management",{p_action:action,p_trip:id,p_payload:payload});if(error)throw new Error(error.message);return data}
 async function rpc(action,payload={},id=tripId){const {data,error}=await client.rpc("satco_monitoring_live_action",{p_action:action,p_trip:id,p_payload:payload});if(error)throw new Error(error.message);return data}
-function hide(){window.resetStaffPanel?.();refreshToken++;tripListToken++;modeDraft=null;tripId=null;session=null;clearPhotos();$("content").replaceChildren();$("dashboard").hidden=true;$("login").hidden=false}
+function hide(){window.resetStaffPanel?.();refreshToken++;tripListToken++;modeDraft=null;tripId=null;session=null;clearPhotos();$("content").replaceChildren();if($("tripOverviewList"))$("tripOverviewList").replaceChildren();if($("tripOverview"))$("tripOverview").open=false;$("dashboard").hidden=true;$("login").hidden=false}
 async function signOut(){hide();if(client)await client.auth.signOut({scope:"local"})}
 function details(){return {name:$("name")?.value.trim()||"",contact:$("contact")?.value.trim()||"",pickup:$("pickup")?.value.trim()||"",destination:$("destination")?.value.trim()||""}}
 function dataDetails(){return '<label for="name">Passenger name (optional)</label><input id="name" maxlength="120"><div class="row"><div><label for="contact">Cellphone (optional)</label><input id="contact" maxlength="40"></div><div><label for="pickup">Pick-up (optional)</label><input id="pickup" maxlength="160"></div></div><label for="destination">Destination (optional)</label><input id="destination" maxlength="160">'}
@@ -25,11 +25,16 @@ function renderMode(res){
  mode.dataset.saved=res.publicBookingOpen?"on":"off";
  if(modeDraft===res.publicBookingOpen)modeDraft=null;
  updateModeControl();
- let overview=$("tripOverview");
- if(!overview){overview=document.createElement("section");overview.id="tripOverview";overview.setAttribute("aria-label","All trip monitoring");$("dashboard").append(overview)}
- const heading=document.createElement("h2");
- heading.textContent="All trip monitoring";overview.replaceChildren(heading);
- for(const t of res.trips){const item=document.createElement("p");item.textContent=t.label+" • "+stateLabel(t.state)+" • "+t.onBoard+" on board • "+t.boarded+" boarded • "+t.photos+" photos";overview.append(item)}
+ let overview=$("tripOverview"),list=$("tripOverviewList");
+ if(!list){
+   const disclosure=document.createElement("details");disclosure.id="tripOverview";disclosure.setAttribute("aria-label","All trip monitoring");
+   const summary=document.createElement("summary");summary.className="overview-toggle";summary.innerHTML='<span>All trip monitoring</span><span class="overview-show">Show</span><span class="overview-hide">Hide</span>';
+   list=document.createElement("div");list.id="tripOverviewList";disclosure.append(summary,list);
+   if(overview)overview.replaceWith(disclosure);else $("dashboard").append(disclosure);
+ }
+ const rows=document.createDocumentFragment();
+ for(const t of res.trips){const item=document.createElement("p");item.textContent=t.label+" • "+stateLabel(t.state)+" • "+t.onBoard+" on board • "+t.boarded+" boarded • "+t.photos+" photos";rows.append(item)}
+ list.replaceChildren(rows);
 }
 function updateModeControl(){
  if(!$("modeSelect"))return;
