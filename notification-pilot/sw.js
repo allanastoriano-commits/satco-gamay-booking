@@ -1,0 +1,6 @@
+"use strict";
+const titles={booking:"New seat booking",inquiry:"New passenger inquiry",cancellation:"Seat cancellation"};
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
+self.addEventListener("push",event=>{let p={};try{p=event.data?.json()||{}}catch{}const title=Object.hasOwn(titles,p.kind)?titles[p.kind]:"Test alert";event.waitUntil(self.registration.showNotification("SATCO-Gamay · TEST",{body:title+" — Open the notification pilot to view history.",tag:"satco-pilot-"+(typeof p.id==="string"?p.id:Date.now()),icon:"../icons/satco-192.png",data:{url:self.registration.scope}}));});
+self.addEventListener("notificationclick",event=>{event.notification.close();event.waitUntil((async()=>{const url=self.registration.scope;const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});const match=windows.find(c=>c.url.startsWith(url));if(match)return match.focus();return self.clients.openWindow(url);})());});
