@@ -149,6 +149,7 @@ html:not(.satco-management-route) #staffBack{display:none!important}
 </header>
 
 <div class="container">
+  <a id="passengerBack" class="action secondary hidden" style="display:block;text-align:center;margin:8px 0 12px" href="./monitoring/administrator.html">← Back to Management Monitoring</a><script>if(!window.SATCO_MANAGEMENT_ROUTE&&new URLSearchParams(location.search).get("from")==="management")document.getElementById("passengerBack").classList.remove("hidden");</script>
   <p id="publicBookingMode" class="info hidden" role="status" aria-live="polite"></p>
   <div class="tabs">
     <button class="tab active" id="regularTab" onclick="switchTab('regular')">REGULAR TRIP</button>
