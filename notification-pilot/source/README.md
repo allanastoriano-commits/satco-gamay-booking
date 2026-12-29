@@ -8,8 +8,8 @@ Admin-only Android Chrome web push. Personal Facebook Messenger forwarding is no
 - The notification center shows real and test history. Tap a real notification to open the original booking application. No live frontend booking code has been modified.
 
 ## Deployment order
-1. Apply live-outbox.sql, then live-device-opt-in.sql.
-2. Deploy worker.ts as satco-notification-worker (verify_jwt=false, authenticates with dedicated encrypted dispatch token). Deploy index.ts as satco-notification-pilot (verify_jwt=true, requires SATCO admin).
+1. Apply live-outbox.sql, then live-device-opt-in.sql, then one-time-dispatch.sql.
+2. Deploy worker.ts as satco-notification-worker (verify_jwt=false, authenticates with short-lived, one-use dispatch capability). Deploy index.ts as satco-notification-pilot (verify_jwt=true, requires SATCO admin).
 3. Deploy updated notification center and sw.js. 
 4. Validate the QA transaction (rollback-qa.sql) while capture is disabled. Insert a synthetic test event and call the dispatcher; verify accepted states. 
 5. Schedule the dispatcher and enable live capture using activate.sql only after QA.

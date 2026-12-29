@@ -16,12 +16,10 @@ function validSub(s:any){return validEndpoint(s?.endpoint)&&/^[-_A-Za-z0-9]{80,1
 async function auth(req:Request){
  const token=req.headers.get("x-satco-notify-token")||"";
  if(!/^[0-9a-f]{64}$/.test(token))return false;
- const rows=await db("satco_notify_live_config?id=eq.1&select=token_hash");
- const expected=rows?.[0]?.token_hash||"";
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token)))).map(b=>b.toString(16).padStart(2,"0")).join("");
- let diff=expected.length^hash.length;
- for(let i=0;i<hash.length;i++)diff|=hash.charCodeAt(i)^(expected.charCodeAt(i)||0);
- return diff===0;
+ const now=encodeURIComponent(new Date().toISOString());
+ const consumed=await db("satco_notify_live_tokens?token_hash=eq."+hash+"&expires_at=gt."+now+"&select=token_hash","DELETE",undefined,"return=representation");
+ return consumed?.length===1;
 }
 async function finish(d:any, state:string){
  const terminal=state!=="pending";
