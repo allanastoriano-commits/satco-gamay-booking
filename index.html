@@ -131,7 +131,11 @@ input[type="text"], input[type="search"], textarea {
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SATCO-Gamay">
 
-</head>
+<script>window.SATCO_MANAGEMENT_ROUTE=new URLSearchParams(location.search).get("staff")==="admin"||location.hash.includes("type=recovery")||new URLSearchParams(location.search).get("type")==="recovery";if(window.SATCO_MANAGEMENT_ROUTE)document.documentElement.classList.add("satco-management-route");</script><style>
+html:not(.satco-management-route) #legacyAdminControls,html:not(.satco-management-route) #adminPanel,html:not(.satco-management-route) #adminLoginModal,html:not(.satco-management-route) #passwordResetModal{display:none!important}
+html.satco-management-route #regular,html.satco-management-route #special,html.satco-management-route .tabs,html.satco-management-route .guide-open,html.satco-management-route .chat-fab,html.satco-management-route #publicBookingMode{display:none!important}
+html:not(.satco-management-route) #staffBack{display:none!important}
+</style></head>
 <body><div class="online-status">● ONLINE BOOKING DATABASE CONNECTED</div>
 
 <header>
@@ -145,13 +149,14 @@ input[type="text"], input[type="search"], textarea {
 </header>
 
 <div class="container">
+  <p id="publicBookingMode" class="info hidden" role="status" aria-live="polite"></p>
   <div class="tabs">
     <button class="tab active" id="regularTab" onclick="switchTab('regular')">REGULAR TRIP</button>
     <button class="tab" id="specialTab" onclick="switchTab('special')">SPECIAL TRIP</button>
   </div>
   <button type="button" class="guide-open" onclick="openPassengerGuide()">📖 HOW TO BOOK — PASSENGER GUIDE</button>
-  <div style="text-align:right;margin:8px 0 12px">
-    <details id="adminLoginDetails" style="margin-left:auto;max-width:460px">
+  <div id="legacyAdminControls" style="text-align:right;margin:8px 0 12px">
+    <a id="staffBack" class="action secondary" href="./monitoring/administrator.html">BACK TO MANAGEMENT MONITORING</a><details id="adminLoginDetails" style="margin-left:auto;max-width:460px">
 <summary id="adminLoginBtn" class="action secondary" style="font-size:13px;padding:9px 14px;cursor:pointer;list-style:none;display:inline-block">🔐 ADMIN / TRIP SETTINGS</summary>
 <div class="card" style="margin-top:8px;text-align:left">
 <h2>🔐 Admin Login</h2>
@@ -347,13 +352,12 @@ input[type="text"], input[type="search"], textarea {
       <div id="groupPassengerNames"></div>
       <div class="grid">
         <div style="display:none"><label>Passenger Name</label><input id="name" type="text"></div>
-        <div><label>Contact Number <span class="required">*</span></label><input id="contact" type="tel" placeholder="09XXXXXXXXX"></div>
-        <div><label>Pick-Up Point <span class="required">*</span></label><div class="location-picker"><input id="pickup" type="text" autocomplete="off" placeholder="Select or type" aria-haspopup="listbox" aria-expanded="false"><button type="button" class="location-toggle" aria-label="Show pick-up point choices" data-location-for="pickup">▼</button><div class="location-menu" id="pickupMenu" role="listbox"></div></div><div class="location-help">Tap ▼ to select, or type another place.</div></div>
-        <div><label>Drop-Off Point <span class="required">*</span></label><div class="location-picker"><input id="dropoff" type="text" autocomplete="off" placeholder="Select or type" aria-haspopup="listbox" aria-expanded="false"><button type="button" class="location-toggle" aria-label="Show drop-off point choices" data-location-for="dropoff">▼</button><div class="location-menu" id="dropoffMenu" role="listbox"></div></div><div class="location-help">Tap ▼ to select, or type another place.</div></div>
+        <div><label>Contact Number (optional)</label><input id="contact" type="tel" placeholder="09XXXXXXXXX"></div>
+        <div><label>Pick-Up Point (optional)</label><div class="location-picker"><input id="pickup" type="text" autocomplete="off" placeholder="Select or type" aria-haspopup="listbox" aria-expanded="false"><button type="button" class="location-toggle" aria-label="Show pick-up point choices" data-location-for="pickup">▼</button><div class="location-menu" id="pickupMenu" role="listbox"></div></div><div class="location-help">Tap ▼ to select, or type another place.</div></div>
+        <div><label>Drop-Off Point (optional)</label><div class="location-picker"><input id="dropoff" type="text" autocomplete="off" placeholder="Select or type" aria-haspopup="listbox" aria-expanded="false"><button type="button" class="location-toggle" aria-label="Show drop-off point choices" data-location-for="dropoff">▼</button><div class="location-menu" id="dropoffMenu" role="listbox"></div></div><div class="location-help">Tap ▼ to select, or type another place.</div></div>
         <div><label>Payment Method <span class="required">*</span></label>
           <select id="payment" onchange="toggleGCash('regular')">
-            <option value="">Select payment method</option>
-            <option>Payment Upon Boarding</option><option>GCASH</option>
+            <option selected>Payment Upon Boarding</option><option>GCASH</option>
           </select>
         </div>
       </div>
@@ -371,7 +375,7 @@ input[type="text"], input[type="search"], textarea {
         <strong>Almost done:</strong> Select your seat, enter the passenger details, choose payment, then press <strong>SUBMIT BOOKING</strong>.
       </div>
       <div class="actions">
-        <button class="action primary" onclick="submitRegular()">SUBMIT BOOKING</button>
+        <button id="regularSubmitBooking" class="action primary" onclick="submitRegular()">SUBMIT BOOKING</button>
         <button class="action secondary" onclick="clearRegular()">CLEAR</button>
       </div>
     </div>
@@ -458,7 +462,7 @@ input[type="text"], input[type="search"], textarea {
     <ol>
       <li><strong>Choose a date and trip.</strong> Under “Choose Your Trip,” select an available date, then choose the trip. Check the departure time, route and van plate number.</li>
       <li><strong>Choose your seats.</strong> Green means available, orange means selected, and red means booked. You can book 1–5 passengers; select the same number of green seats.</li>
-      <li><strong>Enter passenger information.</strong> Type the full name of each passenger and one active contact number.</li>
+      <li><strong>Enter passenger information.</strong> Type the full name of each passenger. Contact number, pick-up and drop-off points are optional.</li>
       <li><strong>Set Pick-Up and Drop-Off Points.</strong> Tap the ▼ arrow to choose a saved location, or type another place in the field.</li>
       <li><strong>Choose payment.</strong> Select “Payment Upon Boarding,” or select “GCASH” and upload a clear payment screenshot using the instructions shown on the booking page.</li>
       <li><strong>Submit once.</strong> Review the details and tap “SUBMIT BOOKING” only once. Wait for the booking confirmation; do not close the page while it is submitting.</li>
@@ -495,7 +499,7 @@ document.addEventListener("click",function(e){
 /* SATCO-Gamay ONLINE CONNECTION — Step 1B */
 const SATCO_SUPABASE_URL = "https://jzujywhmvwknzzjpcofo.supabase.co";
 const SATCO_SUPABASE_KEY = "sb_publishable_SjKg7SU-ih9PU8hEIjwKoA_co4Dvw2p";
-const satcoSupabase = window.supabase.createClient(SATCO_SUPABASE_URL, SATCO_SUPABASE_KEY);
+const satcoSupabase = window.supabase.createClient(SATCO_SUPABASE_URL, SATCO_SUPABASE_KEY,window.SATCO_MANAGEMENT_ROUTE?{}:{auth:{storageKey:"satco-public-anonymous",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let onlineMode = true;
 let uploadedReceiptPath = null;
 </script>
@@ -969,6 +973,9 @@ async function uploadGcashReceipt(file, bookingCode) {
 }
 
 async function submitRegular() {
+  if(window.SATCO_MANAGEMENT_ROUTE)return;
+  const gate=await satcoSupabase.rpc("satco_monitoring_public_mode");
+  if(gate.error||gate.data!==true)return showMsg("regularMessage",gate.error?"Unable to confirm booking availability. Please try again.":"Public booking is temporarily paused. Please contact SATCO for reservations.","error");
   const date=document.getElementById("date").value;
   const time=document.getElementById("time").value;
   const route=document.getElementById("route").value;
@@ -986,8 +993,7 @@ async function submitRegular() {
   if(!currentTripId) return showMsg("regularMessage","The selected trip is not available online yet.","error");
   if(selectedSeats.length!==count) return showMsg("regularMessage","Please select exactly "+count+" seat"+(count>1?"s":"")+".","error");
   if(names.some(n=>!n)) return showMsg("regularMessage","Please enter the name of every passenger.","error");
-  if(!contact) return showMsg("regularMessage","Please enter the contact number.","error");
-  if(!pickup||!dropoff) return showMsg("regularMessage","Please enter the pick-up and drop-off points.","error");
+  if(contact.length>40||pickup.length>160||dropoff.length>160) return showMsg("regularMessage","Optional details are too long.","error");
   if(!payment) return showMsg("regularMessage","Please select a payment method.","error");
   if(payment==="GCASH"&&!regularReceipt) return showMsg("regularMessage","Please upload your GCash payment screenshot.","error");
 
@@ -1123,7 +1129,7 @@ function clearRegular() {
   document.getElementById("cancelMessage").className="message";
   // Keep the selected trip; CLEAR is only for passenger information.
   ["name","contact","pickup","dropoff"].forEach(id=>document.getElementById(id).value="");
-  document.getElementById("payment").value="";
+  document.getElementById("payment").value="Payment Upon Boarding";
   selectedSeat=null;
   selectedSeats=[];
   document.getElementById("selectedSeat").textContent="None";
@@ -1651,6 +1657,7 @@ async function adminSetChatStatus(status){
 <script>
 /* SATCO Admin Trip Settings — repaired */
 async function showPasswordResetIfNeeded(){
+  if(!window.SATCO_MANAGEMENT_ROUTE)return;
   const hash=(window.location.hash||'').toLowerCase();
   const query=(window.location.search||'').toLowerCase();
   const recoveryHint=hash.includes('type=recovery') || query.includes('type=recovery') || hash.includes('access_token=');
@@ -1694,6 +1701,7 @@ async function saveNewAdminPassword(){
 let adminEditingTripId = null;
 
 function openAdminLogin(){
+  if(!window.SATCO_MANAGEMENT_ROUTE)return;
   const m=document.getElementById("adminLoginModal");
   if(!m) return;
   m.classList.remove("hidden");
@@ -1713,6 +1721,7 @@ function adminMsg(msg, type="success"){
   if(e){ e.textContent=msg; e.className="message "+type; }
 }
 async function adminLogin(){
+  if(!window.SATCO_MANAGEMENT_ROUTE)return;
   const emailEl=document.getElementById("adminEmailLegacy");
   const passwordEl=document.getElementById("adminPasswordLegacy");
   const msg=document.getElementById("adminLoginMessageLegacy");
@@ -2223,7 +2232,7 @@ async function adminCancelTrip(){
 <script>
 // Password recovery handler: the Supabase recovery link returns to this page.
 satcoSupabase.auth.onAuthStateChange((event) => {
-  if(event === 'PASSWORD_RECOVERY'){
+  if(window.SATCO_MANAGEMENT_ROUTE && event === 'PASSWORD_RECOVERY'){
     const m=document.getElementById('passwordResetModal');
     if(m){m.classList.remove('hidden');m.style.display='flex';}
   }
@@ -2576,5 +2585,15 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-</body>
+<script>
+document.addEventListener("DOMContentLoaded",async()=>{
+ if(window.SATCO_MANAGEMENT_ROUTE){
+  try{const {data}=await satcoSupabase.auth.getSession();if(data?.session){const gate=await satcoSupabase.rpc("is_satco_admin");if(!gate.error&&gate.data===true){document.getElementById("adminPanel")?.classList.remove("hidden");document.getElementById("adminLoginBtn")?.classList.add("hidden");document.getElementById("adminLogoutBtn")?.classList.remove("hidden");await Promise.all([adminLoadTrips(),adminFillDriverSettings(),adminLoadSpecialReservations()]);}}}catch(e){console.warn("Management session refresh failed");}
+  return;
+ }
+ const note=document.getElementById("publicBookingMode"), btn=document.getElementById("regularSubmitBooking");
+ async function refreshMode(){try{const {data,error}=await satcoSupabase.rpc("satco_monitoring_public_mode");const open=!error&&data===true;if(note){note.classList.toggle("hidden",open);note.textContent=error?"Booking availability could not be confirmed. Refresh to try again.":"Public online booking is temporarily paused. Please contact SATCO to reserve a seat.";}if(btn)btn.disabled=!open;}catch(e){if(btn)btn.disabled=true;}}
+ await refreshMode();setInterval(refreshMode,20000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshMode()});
+});
+</script></body>
 </html>
