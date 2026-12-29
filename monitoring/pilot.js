@@ -42,7 +42,7 @@ function updateModeControl(){
  $("modeSelect").value=(modeDraft??saved)?"on":"off";
  $("modeSelect").disabled=busy;
  $("saveMode").disabled=busy||modeDraft===null||modeDraft===saved;
- $("modeHelp").textContent=modeDraft!==null&&modeDraft!==saved?"Unsaved change. Click Save booking mode.":("Current saved setting: "+(saved?"Enabled":"Monitoring only")+".");
+ $("modeHelp").textContent=modeDraft!==null&&modeDraft!==saved?"Unsaved change. Click Save booking mode.":"";
 }
 async function saveMode(){
  if(busy||modeDraft===null)return;
