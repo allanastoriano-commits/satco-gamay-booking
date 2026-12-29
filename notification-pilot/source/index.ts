@@ -50,13 +50,29 @@ Deno.serve(async req=>{
   const user=await admin(req);if(!user)return respond({message:"SATCO admin access required"},403);
   let data:any;try{data=await body(req)}catch{return respond({message:"Invalid request"},400)}
   const filter="user_id=eq."+encodeURIComponent(user);
+  if(data.action==="liveInbox"){
+   const config=await db("satco_notify_live_config?id=eq.1&select=enabled");
+   const events=await db("satco_notify_live_events?select=id,kind,seat_count,test,created_at,expanded_at,satco_notify_live_deliveries(state)&order=created_at.desc&limit=30");
+   return respond({enabled:config?.[0]?.enabled===true,events:events.map((e:any)=>({
+     id:e.id,kind:e.kind,seat_count:e.seat_count,test:e.test,created_at:e.created_at,queued:!e.expanded_at,
+     accepted:e.satco_notify_live_deliveries.filter((d:any)=>d.state==="accepted").length,
+     pending:e.satco_notify_live_deliveries.filter((d:any)=>["pending","sending"].includes(d.state)).length,
+     failed:e.satco_notify_live_deliveries.filter((d:any)=>["failed","skipped"].includes(d.state)).length,
+     devices:e.satco_notify_live_deliveries.length
+   }))});
+  }
+  if(data.action==="deviceStatus"){
+   if(!validEndpoint(data.endpoint))return respond({registered:false,liveEnabled:false});
+   const rows=await db("satco_notify_pilot_devices?"+filter+"&endpoint=eq."+encodeURIComponent(data.endpoint)+"&select=live_enabled&limit=1");
+   return respond({registered:rows.length>0,liveEnabled:rows?.[0]?.live_enabled===true});
+  }
   if(data.action==="key"){const k=await keys();return respond({publicKey:k.publicKey})}
   if(data.action==="inbox")return respond({events:await db("satco_notify_pilot_events?"+filter+"&select=id,kind,created_at,push_accepted&order=created_at.desc&limit=30")});
   if(data.action==="subscribe"){
    const s=data.subscription;if(!validSubscription(s))return respond({message:"Use Chrome on Android for this pilot."},400);
-   const devices=await db("satco_notify_pilot_devices?"+filter+"&select=endpoint&limit=10");
+   const devices=await db("satco_notify_pilot_devices?"+filter+"&select=endpoint,live_enabled&limit=10");
    if(devices.length>=5&&!devices.some((x:any)=>x.endpoint===s.endpoint))return respond({message:"Device limit reached"},409);
-   await db("satco_notify_pilot_devices?on_conflict=endpoint","POST",{endpoint:s.endpoint,user_id:user,subscription:{endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}},updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
+   await db("satco_notify_pilot_devices?on_conflict=endpoint","POST",{endpoint:s.endpoint,user_id:user,live_enabled:data.live===true||devices.some((d:any)=>d.endpoint===s.endpoint&&d.live_enabled===true),subscription:{endpoint:s.endpoint,keys:{p256dh:s.keys.p256dh,auth:s.keys.auth}},updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=minimal");
    return respond({registered:true});
   }
   if(data.action==="unsubscribe"){
