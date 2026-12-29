@@ -18,14 +18,16 @@ async function validateSession(){const result=await rpc("session",{},null);if(re
 function renderMode(res){
  const mode=$("mode");
  if(!$("modeSelect")){
-   mode.innerHTML='<label for="modeSelect">Public booking mode (all trips)</label><select id="modeSelect"><option value="on">Enabled</option><option value="off">Monitoring only</option></select><div class="actions"><button type="button" id="saveMode" disabled>Save booking mode</button></div><p id="modeHelp" class="muted" aria-live="polite"></p><div id="tripOverview"></div>';
+   mode.innerHTML='<label for="modeSelect">Public booking mode (all trips)</label><select id="modeSelect"><option value="on">Enabled</option><option value="off">Monitoring only</option></select><div class="actions"><button type="button" id="saveMode" disabled>Save booking mode</button></div><p id="modeHelp" class="muted" aria-live="polite"></p>';
    $("modeSelect").onchange=()=>{const choice=$("modeSelect").value==="on";modeDraft=choice===($("mode").dataset.saved==="on")?null:choice;updateModeControl()};
    $("saveMode").onclick=saveMode;
  }
  mode.dataset.saved=res.publicBookingOpen?"on":"off";
  if(modeDraft===res.publicBookingOpen)modeDraft=null;
  updateModeControl();
- const overview=$("tripOverview"), heading=document.createElement("h2");
+ let overview=$("tripOverview");
+ if(!overview){overview=document.createElement("section");overview.id="tripOverview";overview.setAttribute("aria-label","All trip monitoring");$("dashboard").append(overview)}
+ const heading=document.createElement("h2");
  heading.textContent="All trip monitoring";overview.replaceChildren(heading);
  for(const t of res.trips){const item=document.createElement("p");item.textContent=t.label+" • "+stateLabel(t.state)+" • "+t.onBoard+" on board • "+t.boarded+" boarded • "+t.photos+" photos";overview.append(item)}
 }
