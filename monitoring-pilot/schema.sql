@@ -129,7 +129,9 @@ begin
  if p_action='mode' then
    if r<>'administrator' then raise exception 'Administrator only' using errcode='42501'; end if;
    if jsonb_typeof(p_payload->'open') is distinct from 'boolean' then raise exception 'Invalid mode'; end if;
-   update satco_monitoring_pilot.settings set public_booking_open=(p_payload->>'open')::boolean;
+   update satco_monitoring_pilot.settings set public_booking_open=(p_payload->>'open')::boolean where singleton is true;
+   get diagnostics affected=row_count;
+   if affected<>1 then raise exception 'Pilot booking setting is missing'; end if;
    insert into satco_monitoring_pilot.events(event_type,actor,actor_role,details) values('mode',u,r,p_payload);
    return jsonb_build_object('ok',true);
  end if;
